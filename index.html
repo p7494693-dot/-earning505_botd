@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>RevEarn Pro - Admin Control</title>
+    
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://libtl.com/sdk.js" data-zone="10300612" data-sdk="show_10300612"></script>
+
+    <style>
+        :root { --primary: #00d2ff; --secondary: #00e676; --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --danger: #ef4444; }
+        * { box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Hind Siliguri', sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; justify-content: center; min-height: 100vh; }
+        
+        .app-container { width: 100%; max-width: 480px; padding-bottom: 80px; position: relative; min-height: 100vh; }
+        
+        /* Header */
+        .header { padding: 15px; background: rgba(15,23,42,0.95); position: sticky; top: 0; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; z-index: 100; }
+        .logo { font-size: 18px; font-weight: 700; color: var(--primary); cursor: pointer; user-select: none; }
+        
+        /* Cards & UI */
+        .card { background: var(--card); padding: 15px; border-radius: 12px; margin: 15px; border: 1px solid #333; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .balance-card { background: linear-gradient(135deg, #2563eb, #06b6d4); text-align: center; color: white; }
+        
+        .btn { background: var(--secondary); color: #000; border: none; width: 100%; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; margin-top: 10px; display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-red { background: var(--danger); color: white; }
+        .btn-blue { background: #3b82f6; color: white; }
+        
+        input, select { width: 100%; padding: 12px; margin: 5px 0; background: #0f172a; border: 1px solid #444; color: white; border-radius: 8px; }
+        
+        /* Admin Specific Styles */
+        .admin-tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+        .admin-tab { flex: 1; padding: 8px; background: #333; border-radius: 5px; text-align: center; cursor: pointer; font-size: 12px; }
+        .admin-tab.active { background: var(--primary); color: #000; font-weight: bold; }
+        .user-row { background: #0f172a; padding: 10px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #333; }
+        .action-row { display: flex; gap: 5px; margin-top: 5px; }
+        
+        .section { display: none; animation: fadeIn 0.3s; }
+        .section.active { display: block; }
+        
+        .nav-bar { position: fixed; bottom: 0; width: 100%; max-width: 480px; background: #1e293b; display: flex; border-top: 1px solid #333; }
+        .nav-item { flex: 1; padding: 12px; text-align: center; color: #64748b; font-size: 10px; cursor: pointer; }
+        .nav-item i { font-size: 18px; margin-bottom: 3px; display: block; }
+        .nav-item.active { color: var(--primary); }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="logo" onclick="admin.secretTrigger()">
+            <i class="fas fa-coins"></i> RevEarn
+        </div>
+        <div style="font-size:12px; background:#333; padding:4px 8px; border-radius:4px;">
+            UID: <span id="uid">...</span>
+        </div>
+    </div>
+
+    <!-- 1. HOME SECTION -->
+    <div id="section-home" class="section active">
+        <div class="card balance-card">
+            <div style="font-size:12px; opacity:0.9;">আপনার ব্যালেন্স</div>
+            <div style="font-size:32px; font-weight:bold;">৳ <span id="balance">0.000</span></div>
+        </div>
+
+        <div class="card">
+            <h3><i class="fas fa-play-circle"></i> ভিডিও জোন</h3>
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px; color:#aaa;">
+                <span>আজকের আয়: ৳<span id="today-earn">0.00</span></span>
+                <span>লিমিট: ৳২০০</span>
+            </div>
+            
+            <button class="btn" id="ad-btn" onclick="app.watchAd()">
+                <i class="fas fa-play"></i> অ্যাড দেখুন (৳ ০.০৭০)
+            </button>
+            <p style="font-size:10px; text-align:center; color:#666; margin-top:5px;">
+                বাটনে ক্লিক করে ৫ সেকেন্ড অপেক্ষা করুন, টাকা যোগ হবে।
+            </p>
+        </div>
+
+        <div class="card" style="background: linear-gradient(135deg, #10b981, #059669); color: white;">
+            <h3><i class="fas fa-users"></i> ইনভাইট বোনাস</h3>
+            <p style="font-size:12px;">লিংক শেয়ার করুন এবং প্রতি রেফারে ২ টাকা জিতুন!</p>
+            <input type="text" id="ref-link" readonly value="..." style="background:rgba(0,0,0,0.2); border:none; color:white; font-size:11px;">
+            <button class="btn" style="background:white; color:black;" onclick="app.copyRef()">
+                <i class="fas fa-copy"></i> লিংক কপি করুন
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. WITHDRAW SECTION -->
+    <div id="section-withdraw" class="section">
+        <div class="card">
+            <h3>টাকা উত্তোলন</h3>
+            <select id="wd-method">
+                <option value="bkash">বিকাশ (Bkash)</option>
+                <option value="nagad">নগদ (Nagad)</option>
+            </select>
+            <input type="number" id="wd-num" placeholder="নাম্বার দিন (১১ ডিজিট)">
+            <input type="number" id="wd-amount" placeholder="পরিমাণ (মিনিমাম ৫০)">
+            <button class="btn" onclick="app.withdraw()">রিকোয়েস্ট পাঠান</button>
+        </div>
+        <div class="card">
+            <h4>হিস্টোরি</h4>
+            <div id="wd-history"></div>
+        </div>
+    </div>
+
+    <!-- 3. ADVANCED ADMIN SECTION -->
+    <div id="section-admin" class="section">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h3 style="color:var(--primary); margin:0;">Admin Control</h3>
+                <button class="btn btn-red" style="width:auto; padding:5px 15px; margin:0;" onclick="app.nav('home')">Exit</button>
+            </div>
+            
+            <!-- Admin Tabs -->
+            <div class="admin-tabs">
+                <div class="admin-tab active" id="tab-wd" onclick="admin.switchTab('wd')">উইথড্র রিকোয়েস্ট</div>
+                <div class="admin-tab" id="tab-users" onclick="admin.switchTab('users')">ইউজার ম্যানেজমেন্ট</div>
+            </div>
+
+            <!-- Withdraw View -->
+            <div id="admin-view-wd">
+                <div id="admin-wd-list"></div>
+            </div>
+
+            <!-- User Management View -->
+            <div id="admin-view-users" style="display:none;">
+                <input type="text" id="admin-search" placeholder="Search User ID..." oninput="admin.renderUsers(this.value)">
+                <div id="admin-user-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVIGATION BAR -->
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="app.nav('home')">
+            <i class="fas fa-home"></i> হোম
+        </div>
+        <div class="nav-item" onclick="app.nav('withdraw')">
+            <i class="fas fa-wallet"></i> ওয়ালেট
+        </div>
+    </div>
+
+</div>
+
+<script>
+// --- DATABASE ---
+const db = {
+    load: () => JSON.parse(localStorage.getItem('revEarnData')) || { users: [], withdraws: [] },
+    save: (data) => localStorage.setItem('revEarnData', JSON.stringify(data)),
+    
+    initUser: () => {
+        let data = db.load();
+        const tg = window.Telegram?.WebApp;
+        if(tg) tg.expand();
+
+        let uid = tg?.initDataUnsafe?.user?.id?.toString() || localStorage.getItem('revUID');
+        if(!uid) {
+            uid = 'U-' + Math.floor(100000 + Math.random() * 900000);
+            localStorage.setItem('revUID', uid);
+        }
+
+        let user = data.users.find(u => u.uid === uid);
+        if(!user) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const refCode = tg?.initDataUnsafe?.start_param || urlParams.get('start');
+
+            if(refCode && refCode !== uid) {
+                let refUser = data.users.find(u => u.uid === refCode);
+                if(refUser) {
+                    refUser.balance += 2.0;
+                    refUser.totalEarned += 2.0;
+                }
+            }
+            
+            user = {
+                uid: uid,
+                balance: 0.0,
+                totalEarned: 0.0,
+                todayEarned: 0.0,
+                lastActive: new Date().toLocaleDateString(),
+                blocked: false
+            };
+            data.users.push(user);
+            db.save(data);
+        }
+        return uid;
+    }
+};
+
+// --- APP LOGIC ---
+const app = {
+    uid: null,
+    
+    init: function() {
+        this.uid = db.initUser();
+        this.checkDailyReset();
+        this.updateUI();
+    },
+
+    checkDailyReset: function() {
+        let data = db.load();
+        let user = data.users.find(u => u.uid === this.uid);
+        let today = new Date().toLocaleDateString();
+
+        if(user && user.lastActive !== today) {
+            user.todayEarned = 0;
+            user.lastActive = today;
+            db.save(data);
+        }
+    },
+
+    updateUI: function() {
+        let data = db.load();
+        let user = data.users.find(u => u.uid === this.uid);
+
+        if(user.blocked) {
+            document.body.innerHTML = "<div style='display:flex;justify-content:center;align-items:center;height:100vh;flex-direction:column;color:red'><h1>🚫 Blocked</h1><p>আপনার অ্যাকাউন্ট অ্যাডমিন ব্লক করেছে।</p></div>";
+            return;
+        }
+
+        document.getElementById('uid').innerText = this.uid;
+        document.getElementById('balance').innerText = user.balance.toFixed(3);
+        document.getElementById('today-earn').innerText = user.todayEarned.toFixed(3);
+        document.getElementById('ref-link').value = `https://t.me/RevenueEarn_Bot?start=${this.uid}`;
+
+        this.renderHistory(data.withdraws);
+    },
+
+    nav: function(tab) {
+        document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+        document.getElementById('section-' + tab).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        if(tab === 'home') document.querySelectorAll('.nav-item')[0].classList.add('active');
+        if(tab === 'withdraw') document.querySelectorAll('.nav-item')[1].classList.add('active');
+    },
+
+    watchAd: function() {
+        let data = db.load();
+        let user = data.users.find(u => u.uid === this.uid);
+
+        if(user.todayEarned >= 200) {
+            alert("আজকের লিমিট শেষ!");
+            return;
+        }
+
+        const btn = document.getElementById('ad-btn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> অপেক্ষা করুন (5s)...';
+        btn.disabled = true;
+
+        try {
+            if (typeof show_10300612 === 'function') show_10300612(); 
+        } catch (e) { console.log(e); }
+
+        setTimeout(() => {
+            this.creditReward(user, data);
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }, 5000); 
+    },
+
+    creditReward: function(user, data) {
+        const reward = 0.070;
+        user.balance += reward;
+        user.totalEarned += reward;
+        user.todayEarned += reward;
+        db.save(data);
+        this.updateUI();
+    },
+
+    copyRef: function() {
+        let el = document.getElementById('ref-link');
+        el.select();
+        el.setSelectionRange(0, 99999);
+        navigator.clipboard.writeText(el.value).then(() => alert("কপি হয়েছে!"));
+    },
+
+    withdraw: function() {
+        const amount = parseFloat(document.getElementById('wd-amount').value);
+        const number = document.getElementById('wd-num').value;
+        const method = document.getElementById('wd-method').value;
+
+        let data = db.load();
+        let user = data.users.find(u => u.uid === this.uid);
+        
+        if(amount < 50 || user.balance < amount || number.length < 11) {
+            alert("ব্যালেন্স কম অথবা তথ্য ভুল! (মিনিমাম ৫০)");
+            return;
+        }
+
+        user.balance -= amount;
+        data.withdraws.unshift({
+            id: Date.now(),
+            uid: this.uid,
+            method: method,
+            number: number,
+            amount: amount,
+            status: 'Pending',
+            date: new Date().toLocaleString() // তারিখ ও সময় সহ
+        });
+
+        db.save(data);
+        this.updateUI();
+        alert("রিকোয়েস্ট সাবমিট হয়েছে!");
+    },
+
+    renderHistory: function(withdraws) {
+        const div = document.getElementById('wd-history');
+        div.innerHTML = "";
+        const myWd = withdraws.filter(w => w.uid === this.uid);
+
+        if(myWd.length === 0) div.innerHTML = "<p style='text-align:center;font-size:12px;color:#666'>হিস্টোরি নেই</p>";
+
+        myWd.forEach(w => {
+            div.innerHTML += `
+            <div style="border-bottom:1px solid #333; padding:10px 0; display:flex; justify-content:space-between; font-size:13px;">
+                <div>
+                    <span style="font-weight:bold; color:var(--primary)">${w.method}</span> (${w.number})
+                    <br><span style="font-size:10px; color:#888">${w.date}</span>
+                </div>
+                <div style="text-align:right">
+                    <span style="font-weight:bold">৳${w.amount}</span><br>
+                    <span style="font-size:10px; padding:2px 5px; border-radius:3px; background:${w.status==='Pending'?'orange':(w.status==='Paid'?'green':'red')}; color:white">${w.status}</span>
+                </div>
+            </div>`;
+        });
+    }
+};
+
+// --- POWERFUL ADMIN SYSTEM ---
+const admin = {
+    tapCount: 0,
+    
+    secretTrigger: function() {
+        this.tapCount++;
+        if(this.tapCount === 5) {
+            const pass = prompt("Admin Password:");
+            if(pass === "dsDipu1234@@##") { // পাসওয়ার্ড এখানে
+                app.nav('admin');
+                this.switchTab('wd');
+            } else {
+                alert("ভুল পাসওয়ার্ড!");
+            }
+            this.tapCount = 0;
+        }
+    },
+
+    switchTab: function(tab) {
+        document.getElementById('tab-wd').classList.remove('active');
+        document.getElementById('tab-users').classList.remove('active');
+        document.getElementById('admin-view-wd').style.display = 'none';
+        document.getElementById('admin-view-users').style.display = 'none';
+
+        if(tab === 'wd') {
+            document.getElementById('tab-wd').classList.add('active');
+            document.getElementById('admin-view-wd').style.display = 'block';
+            this.renderWithdraws();
+        } else {
+            document.getElementById('tab-users').classList.add('active');
+            document.getElementById('admin-view-users').style.display = 'block';
+            this.renderUsers('');
+        }
+    },
+
+    renderWithdraws: function() {
+        let data = db.load();
+        const div = document.getElementById('admin-wd-list');
+        const pending = data.withdraws.filter(w => w.status === 'Pending');
+        
+        div.innerHTML = `<h4 style="margin:5px 0">Pending: ${pending.length}</h4>`;
+        
+        if(pending.length === 0) div.innerHTML += "<p style='color:#666'>No pending requests</p>";
+
+        pending.forEach(w => {
+            div.innerHTML += `
+            <div class="user-row">
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
+                    <span style="color:var(--primary)">UID: ${w.uid}</span>
+                    <span>${w.date}</span>
+                </div>
+                <div style="font-size:14px; font-weight:bold; margin-bottom:5px;">
+                    ${w.method} ➔ ${w.number} <span style="color:#00e676">(৳${w.amount})</span>
+                </div>
+                <div class="action-row">
+                    <button class="btn" style="padding:5px; margin:0; flex:1;" onclick="admin.wdAction(${w.id}, 'Paid')">✔ Pay</button>
+                    <button class="btn btn-red" style="padding:5px; margin:0; flex:1;" onclick="admin.wdAction(${w.id}, 'Rejected')">✖ Reject</button>
+                </div>
+            </div>`;
+        });
+    },
+
+    wdAction: function(id, status) {
+        let data = db.load();
+        let w = data.withdraws.find(x => x.id === id);
+        if(w) {
+            w.status = status;
+            if(status === 'Rejected') {
+                let u = data.users.find(u => u.uid === w.uid);
+                if(u) u.balance += w.amount; // রিজেক্ট করলে ব্যালেন্স ব্যাক যাবে
+            }
+            db.save(data);
+            this.renderWithdraws();
+        }
+    },
+
+    renderUsers: function(search) {
+        let data = db.load();
+        const div = document.getElementById('admin-user-list');
+        div.innerHTML = "";
+        
+        let users = data.users;
+        if(search) {
+            users = users.filter(u => u.uid.toLowerCase().includes(search.toLowerCase()));
+        }
+
+        // Show max 10 recent users if no search, otherwise all matches
+        const displayList = search ? users : users.slice().reverse().slice(0, 10);
+
+        displayList.forEach(u => {
+            div.innerHTML += `
+            <div class="user-row">
+                <div style="display:flex; justify-content:space-between; font-size:13px;">
+                    <span style="color:var(--primary); font-weight:bold;">${u.uid}</span>
+                    <span>Balance: ৳${u.balance.toFixed(2)}</span>
+                </div>
+                <div style="font-size:11px; color:#888; margin-bottom:5px;">
+                    Status: <span style="color:${u.blocked ? 'red' : 'green'}">${u.blocked ? 'BLOCKED' : 'ACTIVE'}</span>
+                </div>
+                
+                <div class="action-row">
+                    <button class="btn btn-blue" style="padding:4px; margin:0; font-size:10px;" onclick="admin.modUser('${u.uid}', 'add')">+ Add Money</button>
+                    <button class="btn btn-red" style="padding:4px; margin:0; font-size:10px;" onclick="admin.modUser('${u.uid}', 'cut')">- Cut Money</button>
+                    <button class="btn" style="padding:4px; margin:0; font-size:10px; background:${u.blocked ? '#00e676' : '#ef4444'}; color:white;" onclick="admin.toggleBlock('${u.uid}')">
+                        ${u.blocked ? 'Unblock' : 'Block'}
+                    </button>
+                </div>
+            </div>`;
+        });
+    },
+
+    modUser: function(uid, type) {
+        const amount = parseFloat(prompt(`Enter amount to ${type} for ${uid}:`));
+        if(!amount || isNaN(amount)) return;
+
+        let data = db.load();
+        let user = data.users.find(u => u.uid === uid);
+        
+        if(user) {
+            if(type === 'add') user.balance += amount;
+            if(type === 'cut') user.balance = Math.max(0, user.balance - amount);
+            
+            db.save(data);
+            this.renderUsers(document.getElementById('admin-search').value);
+            alert("Success!");
+        }
+    },
+
+    toggleBlock: function(uid) {
+        if(!confirm(`Are you sure you want to change block status for ${uid}?`)) return;
+        
+        let data = db.load();
+        let user = data.users.find(u => u.uid === uid);
+        if(user) {
+            user.blocked = !user.blocked;
+            db.save(data);
+            this.renderUsers(document.getElementById('admin-search').value);
+        }
+    }
+};
+
+window.onload = () => app.init();
+</script>
+</body>
+</html>
